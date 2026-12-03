@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PILAH.IN - Kenali Sampah Mu</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Leaflet CSS & JS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <div class="app-container">
+        <!-- SIDEBAR KIRI -->
+        <aside class="sidebar">
+            <div class="logo">
+                <img src="asset/logo_pilahin.png" alt="Logo PILAH.IN">
+            </div>
+            <nav class="menu">
+                <a href="#" class="menu-item active">
+                    <img src="asset/beranda.png" alt="Beranda" class="nav-icon">
+                    <span>Beranda</span>
+                </a>
+                <a href="#" class="menu-item">
+                    <img src="asset/pidai_gambar.png" alt="Pindai Gambar" class="nav-icon">
+                    <span>Pindai Gambar</span>
+                </a>
+                <a href="#" class="menu-item">
+                    <img src="asset/riwayat.png" alt="Riwayat" class="nav-icon">
+                    <span>Riwayat</span>
+                </a>
+                <a href="#" class="menu-item" id="sidebarQuizBtn" data-menu="kuis">
+                    <img src="asset/kuis.png" alt="Kuis" class="nav-icon">
+                    <span>Kuis</span>
+                </a>
+                <a href="#" class="menu-item" id="menuProfilBtn">
+                    <img src="asset/profil.png" alt="Profil" class="nav-icon">
+                    <span>Profil</span>
+                </a>
+            </nav>
+        </aside>
+
+        <!-- KONTEN UTAMA KANAN -->
+        <main class="main-content">
+            <!-- Header Topbar -->
+            <header class="topbar">
+                <div class="search-bar">
+                    <i class="fa-solid fa-magnifying-glass"></i>
+                    <input type="text">
+                </div>
+                <div class="auth-buttons">
+                    <button class="btn-login" id="loginBtn">Login</button>
+                    <button class="btn-signup" id="signUpBtn">Sign Up</button>
+                </div>
+            </header>
+
+            <!-- BERANDA WRAPPER -->
+            <div id="homePageContent">
+                <!-- Hero Banner Slider -->
+                <div class="slider-container">
+                    <!-- Tombol Panah Kiri & Kanan -->
+                    <button class="slide-btn prev-btn" id="prevBtn"><i class="fa-solid fa-chevron-left"></i></button>
+                    <button class="slide-btn next-btn" id="nextBtn"><i class="fa-solid fa-chevron-right"></i></button>
+
+                    <div class="banner-slider" id="bannerSlider">
+                        <!-- Banner 1 -->
+                        <section class="hero-banner">
+                            <div class="hero-text">
+                                <h1>Kenali Sampah Mu<br>Pilah Dengan Tepat<br>Tentukan Tindakannya</h1>
+                                <p>PILAHIN adalah aplikasi panduan untuk membantu kamu mengenali, memilah, dan menentukan cara yang tepat dalam menangani barang yang sudah tidak digunakan.</p>
+                            </div>
+                            <div class="hero-image">
+                                <img src="asset/visual_utama.png" alt="Visual Utama Pilahin" class="banner-img slide1-img">
+                            </div>
+                        </section>
+
+                        <!-- Banner 2 -->
+                        <section class="hero-banner">
+                            <div class="hero-text">
+                                <h1>Bingung Pilah<br>Sampah?</h1>
+                                <p>Cari tahu jenis sampah dan temukan cara membuangnya dengan benar.</p>
+                            </div>
+                            <div class="hero-image">
+                                <img src="asset/visual_utama2.png" alt="Bingung Pilah Sampah" class="banner-img">
+                            </div>
+                        </section>
+
+                        <!-- Banner 3 -->
+                        <section class="hero-banner">
+                            <div class="hero-text">
+                                <h1>Sampah Jadi<br>Berkah</h1>
+                                <p>Temukan cara menggunakan kembali barang bekas dan mengurangi sampah setiap hari.</p>
+                            </div>
+                            <div class="hero-image">
+                                <img src="asset/visual_utama3.png" alt="Sampah Jadi Berkah" class="banner-img">
+                            </div>
+                        </section>
+                    </div> <!-- /#bannerSlider -->
+
+                    <!-- Indikator Titik 3 di Bawah -->
+                    <div class="dots-container">
+                        <span class="dot active" onclick="goToSlide(0)"></span>
+                        <span class="dot" onclick="goToSlide(1)"></span>
+                        <span class="dot" onclick="goToSlide(2)"></span>
+                    </div>
+                </div> <!-- /.slider-container -->
+
+                <!-- Kategori Sampah -->
+                <div class="categories-container">
+                    <div class="category-card">
+                        <img src="asset/icon_plastik.png" alt="Plastik" class="cat-icon">
+                        <span>Plastik</span>
+                    </div>
+                    <div class="category-card">
+                        <img src="asset/icon_organik.png" alt="Organik" class="cat-icon">
+                        <span>Organik</span>
+                    </div>
+                    <div class="category-card">
+                        <img src="asset/icon_kardus.png" alt="Kertas" class="cat-icon">
+                        <span>Kertas</span>
+                    </div>
+                    <div class="category-card">
+                        <img src="asset/icon_kimia.png" alt="Kimia" class="cat-icon">
+                        <span>Kimia</span>
+                    </div>
+                    <div class="category-card">
+                        <img src="asset/icon_kaca.png" alt="Kaca" class="cat-icon">
+                        <span>Kaca</span>
+                    </div>
+                    <div class="category-card">
+                        <img src="asset/asetpage_logam.png" alt="Logam" class="cat-icon">
+                        <span>Logam</span>
+                    </div>
+                </div> <!-- /.categories-container -->
+
+               <!-- WIDGET PETA BANK SAMPAH TERDEKAT -->
+                <div class="map-section-container">
+                    <div class="map-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
+                        <div style="display: flex; align-items: center; gap: 8px;">
+                            <i class="fa-solid fa-map-location-dot"></i>
+                            <div>
+                                <h3 style="margin: 0;">Bank Sampah & TPS Terdekat</h3>
+                                <small id="mapStatusText" style="color: #666; font-size: 12px;">Mendeteksi lokasi GPS Anda...</small>
+                            </div>
+                        </div>
+                        <button id="refreshLocationBtn" type="button" style="background: #27ae60; color: #ffffff; border: none; padding: 6px 12px; border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer;">
+                            <i class="fa-solid fa-location-crosshairs"></i> Lokasi Saya
+                        </button>
+                    </div>
+                   <div id="map" style="width: 100%; height: 380px; border-radius: 12px; overflow: hidden; background: #ebf5e9;">
+                        <iframe
+                            id="googleMapsFrame"
+                            width="100%"
+                            height="100%"
+                            style="border: 0; filter: hue-rotate(115deg) saturate(1.15);"
+                            loading="lazy"
+                            allowfullscreen
+                            referrerpolicy="no-referrer-when-downgrade"
+                            src="https://maps.google.com/maps?q=Bank+Sampah+TPS&ll=-6.9385,107.7120&z=14&output=embed">
+                        </iframe>
+                    </div>
+                </div>
+            </div>
+            <section class="profile-section" id="profilePage" style="display: none;">
+    <div class="profile-card">
+        <!-- Header Profil -->
+        <div class="profile-header">
+            <div class="user-info">
+      <img src="asset/profil_icon_noakun.png" alt="Foto Profil" class="profile-avatar" id="avatarPreviewModal" style="width: 80px; height: 80px; border-radius: 50%; object-fit: cover;">
+                <div class="user-details">
+                    <h2 id="profileName">Tamu (Belum Login)</h2>
+                    <p id="profileEmail">Silakan login untuk melihat profil</p>
+                </div>
+            </div>
+            <button class="btn-edit-profile" id="openEditProfileBtn">Edit Profil</button>
+        </div>
+
+        <hr class="profile-divider">
+
+        <!-- 3 Info Ringkasan -->
+       <div class="profile-summary-grid">
+    <div class="summary-box">
+        <span class="summary-number" id="statTotalPilah">0</span>
+        <span class="summary-label">Barang dipilah</span>
+    </div>
+    <div class="summary-box">
+        <span class="summary-number" id="statHariAktif">0</span>
+        <span class="summary-label">Hari aktif</span>
+    </div>
+    <div class="summary-box">
+        <span class="summary-number" id="statHighScore">0</span>
+        <span class="summary-label">Skor Tertinggi Kuis</span>
+    </div>
+</div>
+                    <!-- 4 Tombol Menu Utama -->
+                    <div class="profile-menu-list">
+                        <button class="profile-menu-btn" id="btnStatistik">
+                            <i class="fa-solid fa-chart-simple"></i>
+                            <span>Statistik</span>
+                        </button>
+
+                        <button class="profile-menu-btn" id="btnFavorite">
+                            <i class="fa-solid fa-heart"></i>
+                            <span>Koleksi Favorite</span>
+                        </button>
+
+                        <button class="profile-menu-btn" id="btnNotifikasi">
+                            <i class="fa-solid fa-bell"></i>
+                            <span>Notifikasi</span>
+                        </button>
+
+                        <button class="profile-menu-btn" id="btnAbout">
+                            <i class="fa-solid fa-circle-question"></i>
+                            <span>Tentang PILAH.IN</span>
+                        </button>
+                    </div>
+                </div>
+            </section>
+        </main> <!-- /.main-content -->
+    </div> <!-- /.app-container -->
+
+    <!-- POP-UP MODAL PINDAI GAMBAR / KAMERA -->
+    <div class="modal-overlay" id="scanModal">
+        <div class="modal-card scan-card">
+            <button class="modal-close" id="closeScanModal"></button>
+            
+            <div class="scan-header">
+                <h2>Pindai Sampah</h2>
+                <p>Arahkan kamera ke sampah untuk mengenali jenisnya</p>
+            </div>
+
+            <!-- Area Tampilan Kamera -->
+            <div class="camera-box">
+                <video id="webcamVideo" autoplay playsinline></video>
+                <div class="scan-frame"></div>
+            </div>
+
+            <!-- Tombol Aksi Kamera -->
+            <div class="scan-actions">
+                <button class="btn-capture" id="captureBtn">
+                    <i class="fa-solid fa-camera"></i> Pindai Sekarang
+                </button>
+            </div>
+
+            <!-- Area Hasil Deteksi -->
+            <div class="scan-result" id="scanResult" style="display: none;">
+                <p class="result-title">Hasil Deteksi:</p>
+                <h3 id="detectedCategory">Botol Plastik (Organik/Anorganik)</h3>
+                <p id="detectedTips">Masukan ke dalam wadah sampah Plastik.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL DETAIL HASIL PEMINDAIAN -->
+    <div class="modal-overlay" id="detailModal">
+        <div class="modal-card detail-card">
+            <button class="modal-close" id="closeDetailModal"></button>
+            
+            <div class="detail-top">
+                <div class="detail-img-box">
+                    <img id="detailImg" src="https://cdn-icons-png.flaticon.com/512/3256/3256082.png" alt="Sampah">
+                </div>
+                <div class="detail-info">
+                    <h2 id="detailTitle">Botol Air Mineral</h2>
+                    <span class="badge-material" id="detailMaterial">♻️ Material PET</span>
+                    <p id="detailDesc">Botol plastik yang terbuat dari material PET (Polyethylene Terephthalate), yang umum digunakan sebagai kemasan minuman dan produk cair.</p>
+                </div>
+            </div>
+
+            <div class="detail-bottom">
+                <div class="recycle-status-box" id="recycleStatusBox">
+                    <h3 id="detailStatusTitle"><i class="fa-solid fa-recycle"></i> Bisa didaur ulang</h3>
+                    <p id="detailStatusDesc">Dapat diolah menjadi berbagai barang fungsional, produk bernilai ekonomis, atau didaur ulang melalui mesin khusus.</p>
+                </div>
+                <div class="todo-list-box">
+                    <h4>Yang perlu dilakukan</h4>
+                    <ul id="detailSteps">
+                        <li><i class="fa-solid fa-circle-check"></i> Kosongkan isi</li>
+                        <li><i class="fa-solid fa-circle-check"></i> Lepaskan tutup dan label kemasan</li>
+                        <li><i class="fa-solid fa-circle-check"></i> Bilas bila perlu</li>
+                    </ul>
+                </div>
+            </div>
+
+            <button class="btn-done" id="doneDetailBtn">Sudah dilakukan</button>
+        </div>
+    </div>
+
+    <!-- MODAL AUTHENTICATION (LOGIN & DAFTAR) -->
+    <div class="modal-overlay" id="authModal">
+        <div class="modal-card auth-card">
+            <button class="modal-close" id="closeAuthModal"><i class="fa-solid fa-xmark"></i></button>
+            
+            <div class="auth-header">
+                <h1 class="auth-logo">PILAH<span>.IN</span></h1>
+                <p id="authSubtitle">Masuk untuk melanjutkan</p>
+            </div>
+
+            <form id="authForm">
+                <div class="input-group" id="nameGroup" style="display: none;">
+                    <input type="text" id="authName" placeholder="Nama Lengkap">
+                </div>
+                <div class="input-group">
+                    <input type="text" id="authEmail" placeholder="Email atau Nomor Telepon" required>
+                </div>
+                <div class="input-group">
+                    <input type="password" id="authPassword" placeholder="Pasword" required>
+                </div>
+
+                <button type="submit" class="btn-auth" id="authSubmitBtn">Masuk</button>
+            </form>
+
+            <div class="auth-footer">
+                <span id="authToggleText">Belum punya akun PILAH.IN?</span>
+                <a href="#" id="toggleAuthBtn">Daftar</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL EDIT PROFIL & LOGOUT -->
+    <div class="modal-overlay" id="editProfileModal">
+        <div class="modal-card auth-card">
+            <button class="modal-close" id="closeEditProfileModal"></button>
+            
+            <div class="auth-header">
+                <h2 style="color: #0d6e15; margin-bottom: 5px;">Edit Profil</h2>
+                <p>Kelola foto profil dan akun kamu</p>
+            </div>
+
+            <div style="display: flex; flex-direction: column; align-items: center; gap: 15px; margin: 20px 0;">
+                <div style="position: relative; width: 100px; height: 100px;">
+                   <img src="asset/profil_icon_noakun.png" alt="Foto Profil" class="profile-avatar" id="mainProfileAvatar" style="width: 80px; height: 80px; border-radius: 50%; object-fit: cover;">
+                </div> 
+                
+                <label for="uploadAvatarInput" style="background-color: #a2e396; color: #111; padding: 8px 16px; border-radius: 15px; cursor: pointer; font-weight: 600; font-size: 13px;">
+                    <i class="fa-solid fa-camera"></i> Pilih Foto Baru
+                </label>
+                <input type="file" id="uploadAvatarInput" accept="image/*" style="display: none;">
+
+                <button id="saveAvatarBtn" class="btn-auth" style="width: 100%; margin-top: 10px;">Simpan Perubahan</button>
+            </div>
+
+            <hr style="border: 0; border-top: 1px solid #eee; margin: 20px 0;">
+
+            <button id="logoutBtn" style="background-color: #d9534f; color: white; border: none; width: 100%; padding: 12px; border-radius: 20px; font-weight: 700; cursor: pointer; font-size: 14px;">
+                <i class="fa-solid fa-right-from-bracket"></i> Keluar / Logout
+            </button>
+        </div>
+    </div>
+
+    <!-- MODAL POP-UP MENU PROFIL (FIGMA) -->
+    <!-- 1. Modal Statistik -->
+    <div class="modal-overlay" id="modalStatistik">
+        <div class="profile-modal-card">
+            <button class="modal-close-btn closeProfileModal">&times;</button>
+            <div class="modal-title-header">
+                <i class="fa-solid fa-chart-simple title-icon"></i>
+                <h3>Statistik</h3>
+            </div>
+            <hr class="profile-divider">
+            <div class="statistic-content">
+                <div class="stat-circle-box">
+                    <div class="circle-big">
+                        <span class="circle-num">0</span>
+                        <small>barang sudah dipilah</small>
+                    </div>
+                </div>
+                <div class="stat-grid-boxes">
+                    <div class="stat-mini-box">
+                        <h4>0</h4>
+                        <p>Daur Ulang</p>
+                    </div>
+                    <div class="stat-mini-box">
+                        <h4>0</h4>
+                        <p>Pemanfaatan Kembali</p>
+                    </div>
+                    <div class="stat-mini-box">
+                        <h4>0</h4>
+                        <p>Peningkatan Nilai</p>
+                    </div>
+                    <div class="stat-mini-box">
+                        <h4>0</h4>
+                        <p>Pengomposan</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 2. Modal Koleksi Favorite -->
+    <div class="modal-overlay" id="modalFavorite">
+        <div class="profile-modal-card">
+            <button class="modal-close-btn closeProfileModal">&times;</button>
+            <div class="modal-title-header">
+                <i class="fa-solid fa-heart title-icon"></i>
+                <h3>Koleksi Favorite</h3>
+            </div>
+            <hr class="profile-divider">
+            <div class="empty-state-content">
+                <i class="fa-solid fa-heart-crack empty-icon"></i>
+                <p>Belum Ada Koleksi Favorite</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3. Modal Notifikasi -->
+    <div class="modal-overlay" id="modalNotifikasi">
+        <div class="profile-modal-card">
+            <button class="modal-close-btn closeProfileModal">&times;</button>
+            <div class="modal-title-header">
+                <i class="fa-solid fa-bell title-icon"></i>
+                <h3>Notifikasi</h3>
+            </div>
+            <hr class="profile-divider">
+            <div class="empty-state-content">
+                <i class="fa-solid fa-bell-slash empty-icon"></i>
+                <p>Belum Ada Notifikasi</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- 4. Modal Tentang PILAH.IN -->
+    <div class="modal-overlay" id="modalAbout">
+        <div class="profile-modal-card">
+            <button class="modal-close-btn closeProfileModal">&times;</button>
+            <div class="modal-title-header">
+                <i class="fa-solid fa-circle-question title-icon"></i>
+                <h3>Tentang PILAH.IN</h3>
+            </div>
+            <hr class="profile-divider">
+            <div class="about-app-content">
+                <div class="app-logo-box">
+                    <span class="logo-green">PILAH<span class="logo-yellow">.IN</span></span>
+                </div>
+                <p>PILAHIN adalah aplikasi panduan untuk membantu kamu mengenali, memilah, dan menentukan cara yang tepat dalam menangani barang yang sudah tidak digunakan.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL POP-UP DETAIL KATEGORI SAMPAH -->
+    <div class="category-modal-overlay" id="categoryModalOverlay">
+        <div class="category-modal-container">
+            <button class="category-modal-close" id="closeCategoryModal">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+
+            <div class="category-modal-grid">
+                <div class="category-modal-left">
+                    <div class="cat-img-box">
+                        <img id="catModalImg" src="asset/kimia_demo.png" alt="Kategori Sampah">
+                    </div>
+                    <div class="cat-header-info">
+                        <span class="cat-badge">KATEGORI</span>
+                        <h2 id="catModalTitle">SAMPAH KIMIA (B3)</h2>
+                        <p id="catModalDesc">Deskripsi kategori sampah.</p>
+                    </div>
+                    <div class="cat-tab-toggle">
+                        <button class="cat-tab-btn active" data-tab="pengertian">Pengertian</button>
+                        <button class="cat-tab-btn" data-tab="contoh">Contoh</button>
+                    </div>
+                </div>
+
+                <div class="category-modal-right">
+                    <div class="cat-tab-content active" id="catTabPengertian">
+                        <div class="cat-card">
+                            <div class="cat-card-header">
+                                <i class="fa-regular fa-lightbulb"></i>
+                                <h3 id="catQuestionTitle">Apa itu sampah kimia/B3?</h3>
+                            </div>
+                            <p id="catQuestionDesc" class="cat-card-text"></p>
+                        </div>
+
+                        <div class="cat-card">
+                            <div class="cat-card-header">
+                                <i class="fa-solid fa-seedling"></i>
+                                <h3 id="catManageTitle">Cara mengelola sampah kimia</h3>
+                            </div>
+                            <ul class="cat-step-list" id="catManageSteps"></ul>
+                        </div>
+                    </div>
+
+                    <div class="cat-tab-content" id="catTabContoh">
+                        <div class="cat-card contoh-card-wrapper">
+                            <div class="contoh-left-list">
+                                <div class="cat-card-header">
+                                    <i class="fa-solid fa-scroll"></i>
+                                    <h3 id="catContohTitle">Contoh sampah kimia</h3>
+                                </div>
+                                <ul class="cat-contoh-list" id="catContohItems"></ul>
+                            </div>
+                            <div class="contoh-video-wrapper">
+                                <img id="catModalGif" src="asset/gif_sampah_rev.gif" alt="Animasi Membuang Sampah" class="contoh-video-anim">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL WELCOME KUIS -->
+    <div class="quiz-modal-overlay" id="quizWelcomeModal">
+        <div class="quiz-welcome-container">
+            <button class="quiz-modal-close" id="closeQuizWelcomeBtn">&times;</button>
+            
+            <div class="quiz-welcome-content">
+                <h2>Selamat Datang di Kuis PILAH.IN</h2>
+                <p>Yuk uji pengetahuanmu tentang cara memilah dan menangani barang yang sudah tidak terpakai. Kenali jenisnya, pilah dengan tepat, dan tentukan tindakan yang sesuai!</p>
+                
+                <div class="quiz-welcome-banner">
+                    <img src="asset/opening.png" alt="Opening Kuis PILAH.IN">
+                </div>
+
+                <button class="quiz-btn-primary" id="welcomeStartBtn">Mulai</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- HALAMAN FULLSCREEN KUIS -->
+    <div class="quiz-fullscreen-page" id="quizFullscreenPage">
+        <div class="quiz-level-select-container" id="quizLevelSelectContainer">
+            <button class="quiz-close-x" id="quizLevelCloseBtn">&times;</button>
+            <h2 class="level-title">Pilih Level Kuis</h2>
+            <p class="level-subtitle">Selesaikan level secara berurutan untuk melatih keahlianmu memilah sampah!</p>
+
+            <div class="level-grid">
+                <button class="level-card active" data-level="1">
+                    <span class="lvl-num">1</span>
+                    <span class="lvl-text">Level 1</span>
+                </button>
+                <button class="level-card locked" data-level="2" disabled>
+                    <span class="lvl-num"><i class="fa-solid fa-lock"></i></span>
+                    <span class="lvl-text">Level 2</span>
+                </button>
+                <button class="level-card locked" data-level="3" disabled>
+                    <span class="lvl-num"><i class="fa-solid fa-lock"></i></span>
+                    <span class="lvl-text">Level 3</span>
+                </button>
+                <button class="level-card locked" data-level="4" disabled>
+                    <span class="lvl-num"><i class="fa-solid fa-lock"></i></span>
+                    <span class="lvl-text">Level 4</span>
+                </button>
+                <button class="level-card locked" data-level="5" disabled>
+                    <span class="lvl-num"><i class="fa-solid fa-lock"></i></span>
+                    <span class="lvl-text">Level 5</span>
+                </button>
+            </div>
+        </div>
+
+        <div class="quiz-game-container" id="quizGameContainer" style="display: none;">
+            <div class="quiz-header">
+                <div class="quiz-progress-track">
+                    <div class="quiz-progress-bar" id="quizProgressBar"></div>
+                </div>
+                <button class="quiz-close-x" id="quizExitXBtn">&times;</button>
+            </div>
+
+            <div class="quiz-question-image-box">
+                <img id="quizQuestionImg" src="" alt="Gambar Soal Kuis">
+            </div>
+
+            <div class="quiz-question-body">
+                <h3 id="quizQuestionText">Pertanyaan kuis...</h3>
+                
+                <div class="quiz-options-list">
+                    <p id="quizOptA">A. Opsi A</p>
+                    <p id="quizOptB">B. Opsi B</p>
+                    <p id="quizOptC">C. Opsi C</p>
+                </div>
+            </div>
+
+            <div class="quiz-buttons-row">
+                <button class="quiz-ans-btn btn-a" data-ans="0">A</button>
+                <button class="quiz-ans-btn btn-b" data-ans="1">B</button>
+                <button class="quiz-ans-btn btn-c" data-ans="2">C</button>
+            </div>
+        </div>
+
+        <div class="quiz-result-container" id="quizResultContainer" style="display: none;">
+            <button class="quiz-close-x" id="quizResultCloseBtn">&times;</button>
+
+            <div class="quiz-result-banner">
+                <img src="asset/kuis_selesai.png" alt="Kuis Selesai">
+            </div>
+
+            <h3 class="quiz-result-title">Hore, Kamu Sudah Menyelesaikan Kuis Ini</h3>
+
+            <div class="quiz-score-circle">
+                <span id="finalScoreVal">0</span>
+                <small>Skor Sementara</small>
+            </div>
+            <button class="quiz-btn-primary" id="quizNextLevelBtn" style="display: none;">Lanjut ke Level 2</button>
+        </div>
+    </div>
+
+    <!-- POPUP FEEDBACK JAWABAN -->
+    <div class="quiz-feedback-overlay" id="quizFeedbackOverlay">
+        <div class="quiz-feedback-card">
+            <div class="feedback-img-box">
+                <img id="feedbackImg" src="asset/jawaban_benar.png" alt="Status Jawaban">
+            </div>
+            <h3 id="feedbackTitle">Hore, Jawaban Kamu Benar!</h3>
+            <p id="feedbackDesc">Penjelasan jawaban.</p>
+            <button class="quiz-btn-primary" id="feedbackNextBtn">Lanjut</button>
+        </div>
+    </div>
+
+    <!-- POPUP KONFIRMASI KELUAR -->
+    <div class="quiz-confirm-overlay" id="quizConfirmOverlay">
+        <div class="quiz-confirm-card">
+            <h3>Apakah anda yakin untuk keluar dari kuis?</h3>
+            <div class="quiz-confirm-actions">
+                <button class="btn-confirm-yes" id="quizConfirmYesBtn">Ya</button>
+                <button class="btn-confirm-no" id="quizConfirmNoBtn">Tidak</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Riwayat Pencarian -->
+    <div class="modal-overlay" id="historyModal">
+        <div class="history-modal-card">
+            <button class="modal-close-btn" id="closeHistoryBtn">&times;</button>
+            
+            <div class="history-header">
+                <i class="fa-solid fa-clock-rotate-left history-icon"></i>
+                <h2>Riwayat Pencarian</h2>
+            </div>
+
+            <div class="history-list" id="historyList">
+                <!-- Item riwayat akan dimasukkan via JavaScript -->
+            </div>
+
+            <div class="history-footer">
+                <button class="btn-clear-history" id="clearHistoryBtn">Hapus Semua</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>

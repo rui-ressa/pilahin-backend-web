@@ -1,6 +1,7 @@
 <?php
 header('Content-Type: application/json');
 require_once __DIR__ . '/koneksi.php';
+require_once __DIR__ . '/fcm_helper.php';
 
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
@@ -66,7 +67,14 @@ if ($action === 'add') {
     $stmt = $db->prepare("INSERT INTO notifications (title, message, type) VALUES (?, ?, ?)");
     $stmt->bind_param("sss", $title, $message, $type);
     if ($stmt->execute()) {
-        echo json_encode(['status' => 'success', 'id' => $stmt->insert_id]);
+        $insertId = $stmt->insert_id;
+        $pushResult = sendPushNotificationToAllUsers($title, $message, $type);
+        echo json_encode([
+            'status' => 'success',
+            'id' => $insertId,
+            'push_sent' => $pushResult['success'] ?? false,
+            'push_message' => $pushResult['message'] ?? '',
+        ]);
     } else {
         echo json_encode(['status' => 'error', 'message' => 'Gagal menyimpan notifikasi']);
     }

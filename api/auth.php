@@ -4,6 +4,26 @@ require_once 'koneksi.php';
 $action = $_GET['action'] ?? '';
 $input  = json_decode(file_get_contents('php://input'), true) ?? $_POST;
 
+function buildProfilePhotoUrl(?string $photoPath): ?string
+{
+    if ($photoPath === null || trim($photoPath) === '') {
+        return null;
+    }
+    $clean = trim($photoPath);
+    if (preg_match('#^https?://#i', $clean)) {
+        return $clean;
+    }
+    $scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
+    $host = $_SERVER['HTTP_HOST'] ?? 'localhost';
+    $scriptName = str_replace('\\', '/', $_SERVER['SCRIPT_NAME'] ?? '/pilahin/api/auth.php');
+    $apiPos = strpos($scriptName, '/api/');
+    $baseAppUrl = ($apiPos !== false) ? substr($scriptName, 0, $apiPos) : dirname(dirname($scriptName));
+    if ($baseAppUrl === '/') {
+        $baseAppUrl = '';
+    }
+    return $scheme . '://' . $host . $baseAppUrl . '/' . ltrim($clean, '/');
+}
+
 // 1. REGISTER AKUN BARU
 if ($action === 'register') {
     $nama     = trim($input['nama'] ?? '');
@@ -15,7 +35,6 @@ if ($action === 'register') {
         exit;
     }
 
-    // Cek apakah email sudah terdaftar
     $cek = $conn->prepare("SELECT id FROM users WHERE email = ?");
     $cek->bind_param("s", $email);
     $cek->execute();
@@ -31,7 +50,6 @@ if ($action === 'register') {
     if ($stmt->execute()) {
         $userId = $stmt->insert_id;
 
-        // Otomatis buatkan baris progres kuis awal (Level 1 terbuka)
         $prog = $conn->prepare("INSERT INTO quiz_progress (user_id, unlocked_level, high_score) VALUES (?, 1, 0)");
         $prog->bind_param("i", $userId);
         $prog->execute();
@@ -46,6 +64,7 @@ if ($action === 'register') {
                 "id" => $userId,
                 "nama" => $nama,
                 "email" => $email,
+                "profile_photo" => null,
                 "foto_profil" => null,
                 "role" => "user"
             ]
@@ -61,7 +80,7 @@ if ($action === 'login') {
     $email    = trim($input['email'] ?? '');
     $password = $input['password'] ?? '';
 
-    $stmt = $conn->prepare("SELECT id, nama, email, password, foto_profil, role FROM users WHERE email = ?");
+    $stmt = $conn->prepare("SELECT id, nama, email, password, profile_photo, role FROM users WHERE email = ?");
     $stmt->bind_param("s", $email);
     $stmt->execute();
     $res = $stmt->get_result();
@@ -71,6 +90,8 @@ if ($action === 'login') {
             $_SESSION['user_id'] = $row['id'];
             $_SESSION['role']    = $row['role'];
 
+            $photoUrl = buildProfilePhotoUrl($row['profile_photo'] ?? null);
+
             echo json_encode([
                 "status" => "success",
                 "message" => "Login berhasil!",
@@ -78,7 +99,8 @@ if ($action === 'login') {
                     "id" => (int)$row['id'],
                     "nama" => $row['nama'],
                     "email" => $row['email'],
-                    "foto_profil" => $row['foto_profil'],
+                    "profile_photo" => $photoUrl,
+                    "foto_profil" => $photoUrl,
                     "role" => $row['role']
                 ]
             ]);
@@ -98,19 +120,22 @@ if ($action === 'check') {
     }
 
     $uid  = (int)$_SESSION['user_id'];
-    $stmt = $conn->prepare("SELECT id, nama, email, foto_profil, role FROM users WHERE id = ?");
+    $stmt = $conn->prepare("SELECT id, nama, email, profile_photo, role FROM users WHERE id = ?");
     $stmt->bind_param("i", $uid);
     $stmt->execute();
     $res = $stmt->get_result();
 
     if ($row = $res->fetch_assoc()) {
+        $photoUrl = buildProfilePhotoUrl($row['profile_photo'] ?? null);
+
         echo json_encode([
             "status" => "logged_in",
             "user" => [
                 "id" => (int)$row['id'],
                 "nama" => $row['nama'],
                 "email" => $row['email'],
-                "foto_profil" => $row['foto_profil'],
+                "profile_photo" => $photoUrl,
+                "foto_profil" => $photoUrl,
                 "role" => $row['role']
             ]
         ]);
@@ -130,7 +155,7 @@ if ($action === 'update_profile') {
 
     $uid  = (int)$_SESSION['user_id'];
     $nama = trim($input['nama'] ?? '');
-    $foto = $input['foto_profil'] ?? null;
+    $foto = $input['profile_photo'] ?? ($input['foto_profil'] ?? null);
 
     if ($nama === '') {
         echo json_encode(["status" => "error", "message" => "Nama tidak boleh kosong."]);
@@ -138,7 +163,7 @@ if ($action === 'update_profile') {
     }
 
     if ($foto !== null) {
-        $stmt = $conn->prepare("UPDATE users SET nama = ?, foto_profil = ? WHERE id = ?");
+        $stmt = $conn->prepare("UPDATE users SET nama = ?, profile_photo = ? WHERE id = ?");
         $stmt->bind_param("ssi", $nama, $foto, $uid);
     } else {
         $stmt = $conn->prepare("UPDATE users SET nama = ? WHERE id = ?");
@@ -150,7 +175,86 @@ if ($action === 'update_profile') {
     exit;
 }
 
-// 5. LOGOUT
+// 5. UPLOAD FOTO PROFIL (MULTIPART / FORM-DATA)
+if ($action === 'upload_avatar') {
+    if (!isset($_SESSION['user_id'])) {
+        http_response_code(401);
+        echo json_encode(["status" => "error", "message" => "Belum login."]);
+        exit;
+    }
+
+    if (!isset($_FILES['foto']) || $_FILES['foto']['error'] !== UPLOAD_ERR_OK) {
+        echo json_encode(["status" => "error", "message" => "File foto tidak valid atau gagal diunggah."]);
+        exit;
+    }
+
+    $uid = (int) $_SESSION['user_id'];
+    $maxBytes = 3 * 1024 * 1024; // 3 MB
+    if ((int) $_FILES['foto']['size'] > $maxBytes) {
+        echo json_encode(["status" => "error", "message" => "Ukuran foto maksimal 3 MB."]);
+        exit;
+    }
+
+    $tmpPath = $_FILES['foto']['tmp_name'];
+    $imgInfo = @getimagesize($tmpPath);
+    $mime = $imgInfo['mime'] ?? '';
+    $allowedMimes = [
+        'image/jpeg' => 'jpg',
+        'image/png'  => 'png',
+        'image/webp' => 'webp',
+    ];
+
+    if (!isset($allowedMimes[$mime])) {
+        echo json_encode(["status" => "error", "message" => "Format foto harus JPG, PNG, atau WEBP."]);
+        exit;
+    }
+
+    $ext = $allowedMimes[$mime];
+    $uploadDir = __DIR__ . '/../uploads/avatars';
+    if (!is_dir($uploadDir)) {
+        mkdir($uploadDir, 0775, true);
+    }
+
+    // Hapus file foto lama milik user jika ada
+    $qOld = $conn->prepare("SELECT profile_photo FROM users WHERE id = ?");
+    $qOld->bind_param("i", $uid);
+    $qOld->execute();
+    $oldRow = $qOld->get_result()->fetch_assoc();
+    if (!empty($oldRow['profile_photo'])) {
+        $oldRel = ltrim((string) $oldRow['profile_photo'], '/');
+        $oldFull = __DIR__ . '/../' . $oldRel;
+        if (is_file($oldFull) && strpos($oldRel, 'uploads/avatars/') === 0) {
+            @unlink($oldFull);
+        }
+    }
+
+    $fileName = 'avatar_' . $uid . '_' . time() . '_' . bin2hex(random_bytes(4)) . '.' . $ext;
+    $destFull = $uploadDir . '/' . $fileName;
+
+    if (!move_uploaded_file($tmpPath, $destFull)) {
+        http_response_code(500);
+        echo json_encode(["status" => "error", "message" => "Gagal menyimpan file foto di server."]);
+        exit;
+    }
+
+    $relativePath = 'uploads/avatars/' . $fileName;
+    $stmt = $conn->prepare("UPDATE users SET profile_photo = ? WHERE id = ?");
+    $stmt->bind_param("si", $relativePath, $uid);
+    $stmt->execute();
+
+    $avatarUrl = buildProfilePhotoUrl($relativePath);
+
+    echo json_encode([
+        "status" => "success",
+        "message" => "Foto profil berhasil diperbarui.",
+        "profile_photo" => $relativePath,
+        "foto_profil" => $relativePath,
+        "avatar_url" => $avatarUrl,
+    ]);
+    exit;
+}
+
+// 6. LOGOUT
 if ($action === 'logout') {
     session_destroy();
     echo json_encode(["status" => "success", "message" => "Berhasil logout."]);

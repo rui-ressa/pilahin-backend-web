@@ -37,25 +37,77 @@ if ($action === 'get_quiz') {
 }
 
 // 3. TAMBAH DATA SAMPAH BARU (Khusus Admin)
-if ($action === 'add_waste') {
+function handleWasteImageUpload($fallbackPath = '') {
+    $cleanFallback = trim($fallbackPath);
+    if (!isset($_FILES['image_file']) || ($_FILES['image_file']['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) {
+        return $cleanFallback;
+    }
+
+    if ($_FILES['image_file']['error'] !== UPLOAD_ERR_OK) {
+        return ['error' => 'Gagal mengupload file gambar.'];
+    }
+
+    $tmpName = $_FILES['image_file']['tmp_name'];
+    $origName = basename($_FILES['image_file']['name']);
+    $ext = strtolower(pathinfo($origName, PATHINFO_EXTENSION));
+    $allowedExt = ['jpg', 'jpeg', 'png', 'webp', 'gif'];
+
+    if (!in_array($ext, $allowedExt, true)) {
+        return ['error' => 'Format gambar harus JPG, JPEG, PNG, WEBP, atau GIF.'];
+    }
+
+    $uploadDir = realpath(__DIR__ . '/../asset');
+    if ($uploadDir === false) {
+        $uploadDir = __DIR__ . '/../asset';
+        if (!is_dir($uploadDir)) {
+            mkdir($uploadDir, 0775, true);
+        }
+    }
+
+    $safeBase = preg_replace('/[^a-zA-Z0-9_-]/', '_', pathinfo($origName, PATHINFO_FILENAME));
+    $fileName = 'waste_' . time() . '_' . bin2hex(random_bytes(3)) . '_' . $safeBase . '.' . $ext;
+    $targetPath = rtrim($uploadDir, '/\\') . DIRECTORY_SEPARATOR . $fileName;
+
+    if (!move_uploaded_file($tmpName, $targetPath)) {
+        return ['error' => 'Gagal menyimpan gambar ke folder asset/.'];
+    }
+
+    return 'asset/' . $fileName;
+}
+
+// 3B. EDIT DATA SAMPAH (Khusus Admin)
+if ($action === 'update_waste') {
     if (($_SESSION['role'] ?? '') !== 'admin') {
         echo json_encode(["status" => "error", "message" => "Akses ditolak: Hanya Admin."]);
         exit;
     }
 
+    $id          = (int)($input['id'] ?? 0);
     $name        = trim($input['name'] ?? '');
     $material    = trim($input['material'] ?? '');
     $statusTitle = trim($input['status_title'] ?? '');
     $statusDesc  = trim($input['status_desc'] ?? '');
     $description = trim($input['description'] ?? '');
     $steps       = trim($input['steps'] ?? '');
-    $imageUrl    = trim($input['image_url'] ?? '');
+    $rawImgUrl   = trim($input['image_url'] ?? '');
 
-    $stmt = $conn->prepare("INSERT INTO waste_items (name, material, status_title, status_desc, description, steps, image_url) VALUES (?, ?, ?, ?, ?, ?, ?)");
-    $stmt->bind_param("sssssss", $name, $material, $statusTitle, $statusDesc, $description, $steps, $imageUrl);
+    if ($id <= 0) {
+        echo json_encode(["status" => "error", "message" => "ID data sampah tidak valid."]);
+        exit;
+    }
+
+    $uploaded = handleWasteImageUpload($rawImgUrl);
+    if (is_array($uploaded) && isset($uploaded['error'])) {
+        echo json_encode(["status" => "error", "message" => $uploaded['error']]);
+        exit;
+    }
+    $imageUrl = is_string($uploaded) ? $uploaded : $rawImgUrl;
+
+    $stmt = $conn->prepare("UPDATE waste_items SET name = ?, material = ?, status_title = ?, status_desc = ?, description = ?, steps = ?, image_url = ? WHERE id = ?");
+    $stmt->bind_param("sssssssi", $name, $material, $statusTitle, $statusDesc, $description, $steps, $imageUrl, $id);
     $stmt->execute();
 
-    echo json_encode(["status" => "success", "message" => "Data sampah ditambahkan."]);
+    echo json_encode(["status" => "success", "message" => "Data sampah berhasil diperbarui."]);
     exit;
 }
 

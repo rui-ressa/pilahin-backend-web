@@ -67,7 +67,18 @@ if (!isset($_SESSION['user_id']) || ($_SESSION['role'] ?? '') !== 'admin') {
             border-radius: 8px; cursor: pointer; font-weight: 700; font-size: 12px;
         }
         .btn-del:hover { background: #fecaca; }
-        .filter-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+        .btn-del:hover { background: #fecaca; }
+.btn-edit {
+    background: #e0f2fe; color: #0369a1; border: none; padding: 6px 10px;
+    border-radius: 8px; cursor: pointer; font-weight: 700; font-size: 12px; margin-right: 4px;
+}
+.btn-edit:hover { background: #bae6fd; }
+.btn-cancel {
+    width: 100%; padding: 10px; margin-top: 8px; background: #e5e7eb; color: #374151;
+    border: none; border-radius: 10px; font-weight: 700; font-size: 14px; cursor: pointer;
+}
+.filter-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+       
     </style>
 </head>
 <body>
@@ -88,40 +99,46 @@ if (!isset($_SESSION['user_id']) || ($_SESSION['role'] ?? '') !== 'admin') {
     <!-- TAB 1: JENIS SAMPAH -->
     <div id="panel-waste" class="panel active">
         <div class="grid-2">
-            <div class="card">
-                <h2><i class="fa-solid fa-plus-circle"></i> Tambah Data Sampah</h2>
-                <form id="wasteForm">
-                    <div class="form-group">
-                        <label>Nama Sampah</label>
-                        <input type="text" id="wName" placeholder="Contoh: Botol Kaca Sirup" required>
-                    </div>
-                    <div class="form-group">
-                        <label>Label Material</label>
-                        <input type="text" id="wMaterial" placeholder="Contoh: 🍾 Material Kaca" required>
-                    </div>
-                    <div class="form-group">
-                        <label>Status Pengelolaan</label>
-                        <input type="text" id="wStatusTitle" placeholder="Contoh: Bisa didaur ulang" required>
-                    </div>
-                    <div class="form-group">
-                        <label>Keterangan Status</label>
-                        <textarea id="wStatusDesc" rows="2" placeholder="Penjelasan singkat manfaat daur ulang..." required></textarea>
-                    </div>
-                    <div class="form-group">
-                        <label>Deskripsi Lengkap</label>
-                        <textarea id="wDesc" rows="2" placeholder="Deskripsi jenis sampah..." required></textarea>
-                    </div>
-                    <div class="form-group">
-                        <label>Langkah Penanganan (pisahkan dengan koma)</label>
-                        <input type="text" id="wSteps" placeholder="Kosongkan isi, Bilas bersih, Setor ke bank sampah" required>
-                    </div>
-                    <div class="form-group">
-                        <label>URL Gambar / Path Asset</label>
-                        <input type="text" id="wImg" value="asset/plastik_demo.png" required>
-                    </div>
-                    <button type="submit" class="btn-submit">Simpan Data Sampah</button>
-                </form>
-            </div>
+          <div class="card">
+    <h2 id="wasteFormTitle"><i class="fa-solid fa-plus-circle"></i> Tambah Data Sampah</h2>
+    <form id="wasteForm" enctype="multipart/form-data">
+        <input type="hidden" id="wId" value="">
+        <div class="form-group">
+            <label>Nama Sampah</label>
+            <input type="text" id="wName" placeholder="Contoh: Botol Kaca Sirup" required>
+        </div>
+        <div class="form-group">
+            <label>Label Material</label>
+            <input type="text" id="wMaterial" placeholder="Contoh: 🍾 Material Kaca" required>
+        </div>
+        <div class="form-group">
+            <label>Status Pengelolaan</label>
+            <input type="text" id="wStatusTitle" placeholder="Contoh: Bisa didaur ulang" required>
+        </div>
+        <div class="form-group">
+            <label>Keterangan Status</label>
+            <textarea id="wStatusDesc" rows="2" placeholder="Penjelasan singkat manfaat daur ulang..." required></textarea>
+        </div>
+        <div class="form-group">
+            <label>Deskripsi Lengkap</label>
+            <textarea id="wDesc" rows="2" placeholder="Deskripsi jenis sampah..." required></textarea>
+        </div>
+        <div class="form-group">
+            <label>Langkah Penanganan (pisahkan dengan koma)</label>
+            <input type="text" id="wSteps" placeholder="Kosongkan isi, Bilas bersih, Setor ke bank sampah" required>
+        </div>
+        <div class="form-group">
+            <label>Upload Foto Asli (Opsional saat edit jika pakai path)</label>
+            <input type="file" id="wImgFile" accept="image/*">
+        </div>
+        <div class="form-group">
+            <label>URL Gambar / Path Asset</label>
+            <input type="text" id="wImg" value="asset/plastik_demo.png" required>
+        </div>
+        <button type="submit" id="wasteSubmitBtn" class="btn-submit">Simpan Data Sampah</button>
+        <button type="button" id="wasteCancelBtn" class="btn-cancel" style="display:none;" onclick="resetWasteForm()">Batal Edit</button>
+    </form>
+</div>
 
             <div class="card">
                 <h2>Daftar Master Sampah (<span id="wasteCount">0</span>)</h2>
@@ -235,44 +252,99 @@ function switchTab(tab, btn) {
 }
 
 // LOAD DATA SAMPAH
+let wasteCache = [];
+
 async function loadWasteTable() {
     const res = await fetch('api/master_data.php?action=get_waste');
     const json = await res.json();
+    wasteCache = json.data || [];
     const tbody = document.getElementById('wasteTableBody');
-    document.getElementById('wasteCount').textContent = json.data.length;
+    document.getElementById('wasteCount').textContent = wasteCache.length;
 
-    tbody.innerHTML = json.data.map(item => `
+    tbody.innerHTML = wasteCache.map(item => `
         <tr>
-            <td><strong>${item.name}</strong></td>
+            <td>
+                <div style="display:flex;align-items:center;gap:10px;">
+                    <img src="${item.image_url || 'asset/plastik_demo.png'}" alt="${item.name}" style="width:42px;height:42px;object-fit:cover;border-radius:8px;border:1px solid #e5e7eb;">
+                    <strong>${item.name}</strong>
+                </div>
+            </td>
             <td><span class="badge">${item.material}</span></td>
             <td>${item.status_title}</td>
-            <td><button class="btn-del" onclick="deleteWaste(${item.id})"><i class="fa-solid fa-trash"></i></button></td>
+            <td style="white-space:nowrap;">
+                <button type="button" class="btn-edit" onclick="editWaste(${item.id})"><i class="fa-solid fa-pen"></i></button>
+                <button type="button" class="btn-del" onclick="deleteWaste(${item.id})"><i class="fa-solid fa-trash"></i></button>
+            </td>
         </tr>
     `).join('');
 }
 
+function editWaste(id) {
+    const item = wasteCache.find(w => Number(w.id) === Number(id));
+    if (!item) return;
+
+    let stepsText = '';
+    try {
+        const parsed = JSON.parse(item.steps);
+        stepsText = Array.isArray(parsed) ? parsed.join(', ') : (item.steps || '');
+    } catch {
+        stepsText = item.steps || '';
+    }
+
+    document.getElementById('wId').value = item.id;
+    document.getElementById('wName').value = item.name || '';
+    document.getElementById('wMaterial').value = item.material || '';
+    document.getElementById('wStatusTitle').value = item.status_title || '';
+    document.getElementById('wStatusDesc').value = item.status_desc || '';
+    document.getElementById('wDesc').value = item.description || '';
+    document.getElementById('wSteps').value = stepsText;
+    document.getElementById('wImg').value = item.image_url || '';
+    document.getElementById('wImgFile').value = '';
+
+    document.getElementById('wasteFormTitle').innerHTML = '<i class="fa-solid fa-pen"></i> Edit Data Sampah';
+    document.getElementById('wasteSubmitBtn').textContent = 'Update Data Sampah';
+    document.getElementById('wasteCancelBtn').style.display = 'block';
+    document.getElementById('wasteForm').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function resetWasteForm() {
+    document.getElementById('wasteForm').reset();
+    document.getElementById('wId').value = '';
+    document.getElementById('wImg').value = 'asset/plastik_demo.png';
+    document.getElementById('wasteFormTitle').innerHTML = '<i class="fa-solid fa-plus-circle"></i> Tambah Data Sampah';
+    document.getElementById('wasteSubmitBtn').textContent = 'Simpan Data Sampah';
+    document.getElementById('wasteCancelBtn').style.display = 'none';
+}
+
 document.getElementById('wasteForm').addEventListener('submit', async (e) => {
     e.preventDefault();
+    const editId = document.getElementById('wId').value.trim();
     const stepsArray = document.getElementById('wSteps').value.split(',').map(s => s.trim()).filter(Boolean);
-    const payload = {
-        name: document.getElementById('wName').value,
-        material: document.getElementById('wMaterial').value,
-        status_title: document.getElementById('wStatusTitle').value,
-        status_desc: document.getElementById('wStatusDesc').value,
-        description: document.getElementById('wDesc').value,
-        steps: JSON.stringify(stepsArray),
-        image_url: document.getElementById('wImg').value
-    };
 
-    const res = await fetch('api/master_data.php?action=add_waste', {
+    const fd = new FormData();
+    fd.append('id', editId);
+    fd.append('name', document.getElementById('wName').value);
+    fd.append('material', document.getElementById('wMaterial').value);
+    fd.append('status_title', document.getElementById('wStatusTitle').value);
+    fd.append('status_desc', document.getElementById('wStatusDesc').value);
+    fd.append('description', document.getElementById('wDesc').value);
+    fd.append('steps', JSON.stringify(stepsArray));
+    fd.append('image_url', document.getElementById('wImg').value);
+
+    const fileInput = document.getElementById('wImgFile');
+    if (fileInput.files && fileInput.files[0]) {
+        fd.append('image_file', fileInput.files[0]);
+    }
+
+    const actionName = editId ? 'update_waste' : 'add_waste';
+    const res = await fetch(`api/master_data.php?action=${actionName}`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
+        body: fd
     });
     const json = await res.json();
     alert(json.message);
     if (json.status === 'success') {
-        e.target.reset();
+        resetWasteForm();
         loadWasteTable();
     }
 });

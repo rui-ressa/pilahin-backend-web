@@ -14,40 +14,7 @@ let unlockedLevel = 1;
 let userHighScore = 0;
 
 // Database lokal bawaan (akan otomatis digabung dengan data dari tabel waste_items di MySQL)
-const wasteDetailDatabase = {
-    "Botol Air Mineral": {
-        material: "♻️ Material PET",
-        desc: "Botol plastik dari material PET (Polyethylene Terephthalate) yang umum digunakan sebagai kemasan air minum dan produk cair.",
-        statusTitle: "Bisa didaur ulang",
-        statusDesc: "Dapat diolah menjadi berbagai barang fungsional, produk bernilai ekonomis, atau didaur ulang melalui mesin khusus.",
-        img: "https://cdn-icons-png.flaticon.com/512/3256/3256082.png",
-        steps: ["Kosongkan isi", "Lepaskan tutup dan label kemasan", "Bilas bila perlu", "Pipihkan botol"]
-    },
-    "Kaleng Minuman (Logam)": {
-        material: "♻️ Material Aluminium",
-        desc: "Kaleng bekas minuman berbahan aluminium yang dapat didaur ulang secara terus menerus tanpa menurunkan kualitasnya.",
-        statusTitle: "Bisa didaur ulang",
-        statusDesc: "Dapat dilebur kembali menjadi kaleng baru atau produk kerajinan olahan logam.",
-        img: "https://cdn-icons-png.flaticon.com/512/2829/2829828.png",
-        steps: ["Kosongkan sisa minuman", "Bilas dengan air bersih", "Pipihkan kaleng jika bisa"]
-    },
-    "Sisa Buah (Organik)": {
-        material: "🌱 Sampah Organik",
-        desc: "Sisa buah atau bahan makanan alami yang mudah terurai dan tidak mencemari lingkungan.",
-        statusTitle: "Dapat dijadikan kompos",
-        statusDesc: "Sangat bagus diolah menjadi pupuk kompos untuk menyuburkan tanaman.",
-        img: "https://cdn-icons-png.flaticon.com/512/1625/1625048.png",
-        steps: ["Pisahkan dari plastik/pembungkus", "Cacah menjadi bagian kecil", "Masukkan ke komposter / tanah"]
-    },
-    "Kertas Kardus": {
-        material: "📦 Material Karton",
-        desc: "Kemasan berbahan dasar kertas/karton tebal yang mudah dihancurkan kembali menjadi bubur kertas.",
-        statusTitle: "Bisa didaur ulang",
-        statusDesc: "Dapat diolah kembali menjadi kardus baru, kertas koran, atau kerajinan daur ulang.",
-        img: "https://cdn-icons-png.flaticon.com/512/3062/3062963.png",
-        steps: ["Pastikan dalam keadaan kering", "Lepaskan selotip/perekam", "Lipat hingga rata"]
-    }
-};
+const wasteDetailDatabase = {};
 
        
 // Cek Sesi Login & Tarik Semua Data User dari MySQL
@@ -216,17 +183,80 @@ if (scanModal) {
     });
 }
 
+const TM_MODEL_URL = "https://teachablemachine.withgoogle.com/models/wWihMhj1B/";
+let tmModel = null;
+let isLoadingTmModel = false;
+
+async function loadTeachableMachineModel() {
+    if (tmModel || isLoadingTmModel) return tmModel;
+    if (!window.tmImage) {
+        console.warn("Library @teachablemachine/image belum termuat.");
+        return null;
+    }
+    try {
+        isLoadingTmModel = true;
+        const modelURL = TM_MODEL_URL + "model.json";
+        const metadataURL = TM_MODEL_URL + "metadata.json";
+        tmModel = await window.tmImage.load(modelURL, metadataURL);
+        return tmModel;
+    } catch (err) {
+        console.error("Gagal memuat model Teachable Machine:", err);
+        return null;
+    } finally {
+        isLoadingTmModel = false;
+    }
+}
+
+if (scanMenuItem && scanModal) {
+    scanMenuItem.addEventListener('click', () => {
+        loadTeachableMachineModel();
+    });
+}
+
 if (captureBtn) {
-    captureBtn.addEventListener('click', () => {
-        const keys = Object.keys(wasteDetailDatabase);
-        const jenis = keys[Math.floor(Math.random() * keys.length)];
-        const tips = wasteDetailDatabase[jenis].statusDesc;
+    captureBtn.addEventListener('click', async () => {
+        if (!webcamVideo || !webcamVideo.videoWidth) {
+            alert("Kamera belum siap. Tunggu sebentar lalu coba lagi.");
+            return;
+        }
 
         const categoryElem = document.getElementById('detectedCategory');
         const tipsElem = document.getElementById('detectedTips');
-        if (categoryElem) categoryElem.innerText = jenis;
-        if (tipsElem) tipsElem.innerText = tips;
+
+        captureBtn.disabled = true;
+        if (categoryElem) categoryElem.innerText = "Menganalisis...";
+        if (tipsElem) tipsElem.innerText = "Sedang mencocokkan jenis sampah dengan model...";
         if (scanResult) scanResult.style.display = 'block';
+
+        try {
+            const model = await loadTeachableMachineModel();
+            if (!model) {
+                throw new Error("Model AI tidak tersedia");
+            }
+
+            const canvas = document.createElement('canvas');
+            canvas.width = webcamVideo.videoWidth;
+            canvas.height = webcamVideo.videoHeight;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(webcamVideo, 0, 0, canvas.width, canvas.height);
+
+            const predictions = await model.predict(canvas);
+            predictions.sort((a, b) => b.probability - a.probability);
+
+            const topResult = predictions[0];
+            const confidencePct = (topResult.probability * 100).toFixed(1);
+
+            if (categoryElem) categoryElem.innerText = topResult.className;
+            if (tipsElem) {
+                tipsElem.innerText = `Tingkat kecocokan: ${confidencePct}%. Klik hasil ini untuk lihat detail & cara kelola.`;
+            }
+        } catch (err) {
+            console.error(err);
+            if (categoryElem) categoryElem.innerText = "Gagal Mendeteksi";
+            if (tipsElem) tipsElem.innerText = "Cek koneksi internet atau pastikan pencahayaan cukup lalu coba lagi.";
+        } finally {
+            captureBtn.disabled = false;
+        }
     });
 }
 
@@ -249,7 +279,7 @@ function openTrashDetail(title) {
         </button>
     `;
 
-    document.getElementById('detailMaterial').textContent = data.material;
+    document.getElementById('detailMaterial').textContent = data.material;  
     document.getElementById('detailDesc').textContent = data.desc;
     document.getElementById('detailImg').src = data.img;
     document.getElementById('detailStatusTitle').innerHTML = `<i class="fa-solid fa-recycle"></i> ${data.statusTitle}`;

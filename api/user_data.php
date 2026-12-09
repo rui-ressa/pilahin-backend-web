@@ -32,6 +32,16 @@ if ($action === 'get_all') {
         $favs[] = $row['waste_name'];
     }
 
+    // Riwayat log pemilahan terbaru untuk tab riwayat & filter kategori statistik
+    $sortingLogs = [];
+    $qLogs = $conn->prepare("SELECT waste_name, action_type, created_at FROM sorting_logs WHERE user_id = ? ORDER BY id DESC LIMIT 50");
+    $qLogs->bind_param("i", $uid);
+    $qLogs->execute();
+    $resLogs = $qLogs->get_result();
+    while ($row = $resLogs->fetch_assoc()) {
+        $sortingLogs[] = $row;
+    }
+
     // Statistik pemilahan dari sorting_logs
     $stats = [
         "total_pilah" => 0,
@@ -64,6 +74,7 @@ if ($action === 'get_all') {
         "status" => "success",
         "history" => $hist,
         "favorites" => $favs,
+        "sorting_logs" => $sortingLogs,
         "stats" => $stats,
         "quiz" => [
             "unlocked_level" => (int)$prog['unlocked_level'],
@@ -166,4 +177,4 @@ if ($action === 'save_quiz') {
 }
 
 echo json_encode(["status" => "error", "message" => "Aksi tidak dikenali"]);
-?>
+?>[cite: 10, 17]
